@@ -53,7 +53,7 @@
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2.5" width="8" height="4" rx="1"/><path d="M8 4.5H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-14a1 1 0 0 0-1-1h-3M12 10v7m-3-3 3 3 3-3"/></svg>
             <span>Paste</span>
           </button>
-          <button id="format-button" class="action-button" type="button" title="Tidy Markdown spacing">
+          <button id="format-button" class="action-button" type="button" title="Repair Markdown and LaTeX formatting">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 18 12-12 3 3L7 21H4v-3Zm10-10 3 3m2-9v4m-2-2h4M6 4v6M3 7h6m12 7v4m-2-2h4"/></svg>
             <span>Format</span>
           </button>
@@ -144,6 +144,7 @@
           <p>Inline math <code>$E = mc^2$</code> or <code>\( E = mc^2 \)</code></p>
           <p>Display math <code>$$…$$</code> or <code>\[…\]</code></p>
           <p>For aligned equations, use <code>\begin{align}…\end{align}</code>.</p>
+          <p><strong>Format</strong> repairs over-escaped Markdown such as <code>\*emphasis\*</code> and <code>\\\[labels\\\]</code>, and fixes entities and escaped subscripts inside LaTeX. Code is left alone.</p>
         </div>
       </details>
       <p class="shortcut-hint"><kbd id="toggle-shortcut">Ctrl + Enter</kbd> switches views</p>

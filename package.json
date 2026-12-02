@@ -1,0 +1,8 @@
+{
+  "name": "markdown-viewer",
+  "private": true,
+  "description": "Paste Markdown, tidy the source, and preview the result with LaTeX.",
+  "scripts": {
+    "test": "node --test tests/format.test.mjs"
+  }
+}
