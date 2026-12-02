@@ -10,7 +10,8 @@ const markdownit = require('../vendor/markdown-it.min.js');
 // It is loaded from a data URL so the test does not depend on the package type.
 globalThis.window = { markdownit };
 const source = readFileSync(new URL('../markdown.js', import.meta.url), 'utf8');
-const { formatMarkdown } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+const viewerSource = source + '\nexport { markdown };';
+const { formatMarkdown, markdown } = await import(`data:text/javascript;base64,${Buffer.from(viewerSource).toString('base64')}`);
 const renderer = markdownit({ html: false, linkify: true });
 
 function format(source) {
@@ -77,6 +78,26 @@ test('repairs double-escaped bracket labels', () => {
 
 test('keeps double-escaped brackets that hold TeX', () => {
   assert.equal(format(String.raw`\\\[x^2 + y^2\\\]`), String.raw`\\\[x^2 + y^2\\\]` + '\n');
+});
+
+test('renders escaped prose labels as text and keeps bracket-delimited math', () => {
+  const input = [
+    String.raw`**\[Status Update: Ready & waiting\]**`,
+    String.raw`*(Note. **\[Log Entry: Example (Mark I)\]**)*`,
+    String.raw`\[Build Status: Ready now\]`,
+    String.raw`\[AB: CD\]`,
+    String.raw`**\[E = mc^2\]**`,
+    String.raw`\[Given: x \neq y\]`,
+  ].join('\n\n');
+
+  const formatted = format(input);
+  assert.equal(formatted, input + '\n');
+  const env = { formulas: [] };
+  const html = markdown.render(formatted, env);
+  assert.match(html, /<strong>\[Status Update: Ready &amp; waiting\]<\/strong>/);
+  assert.match(html, /<em>\(Note\. <strong>\[Log Entry: Example \(Mark I\)\]<\/strong>\)<\/em>/);
+  assert.match(html, /<p>\[Build Status: Ready now\]<\/p>/);
+  assert.deepEqual(env.formulas.map(({ content }) => content), ['AB: CD', 'E = mc^2', String.raw`Given: x \neq y`]);
 });
 
 test('decodes entities in prose', () => {

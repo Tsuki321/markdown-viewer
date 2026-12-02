@@ -42,7 +42,7 @@ function matchInlineMath(src, pos, posMax) {
     if (!isEscaped(src, contentEnd)) {
       const end = contentEnd + closing.length;
       const content = src.slice(contentStart, contentEnd);
-      if (!content.trim()) return null;
+      if (!content.trim() || (opening === "\\[" && isProseBracketLabel(content))) return null;
       if (inlineDollar && (
         /\s/.test(src[contentEnd - 1]) || /[\d$]/.test(src[end] || "") ||
         (/\d/.test(src[contentStart]) && /^[\d.,]+(?:\s|$)/.test(content) && /^[\p{L}]/u.test(src[end] || ""))
@@ -105,6 +105,7 @@ function blockMath(state, start, end, silent) {
       lines.push(last.slice(0, closeAt));
       const body = lines.join("\n");
       if (!body.trim() && !environment) return false;
+      if (opening === "\\[" && isProseBracketLabel(body)) return false;
       if (silent) return true;
 
       const token = state.push("math_block", "", 0);
@@ -196,6 +197,7 @@ const proseEntities = { "&amp;": "&", "&quot;": '"', "&apos;": "'", "&#39;": "'"
 const mathEntities = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 // Inside these macros \_ is a literal underscore, so leave escaped subscripts alone.
 const textModeMacro = /\\(?:text\w*|mbox|hbox|verb|mathrm|operatorname)\b/;
+const proseBracketLabel = /^[\p{L}\p{M}]{2,}(?:[ \t]+[\p{L}\p{M}]+)+:[ \t].*\p{L}[\p{M}]*\p{L}/u;
 const maskChar = "\u0000";
 const blockMarker = /[>#\-+*=~`|<_\d]/;
 
@@ -245,15 +247,20 @@ function findLinkDestinationEnd(text, start) {
   return -1;
 }
 
-// Finds the closing delimiter of a double-escaped bracket pair, but only when the text
-// between the brackets is prose. Anything that looks like TeX is left for the math rules.
+function isBracketProse(content) {
+  const text = content.replace(/&amp;/g, " & ");
+  return Boolean(text.trim()) && !/[\\[\]]|[\^_{}$=<>+~|`]|&\S|\S&/.test(text);
+}
+
+// A label such as "Status Update: Ready" uses Markdown escapes for literal brackets.
+function isProseBracketLabel(content) {
+  return !content.includes("\n") && proseBracketLabel.test(content.trim()) && isBracketProse(content);
+}
+
+// Finds the closing delimiter of a double-escaped bracket pair that contains prose.
 function findEscapedBracketEnd(text, start) {
   const close = text.indexOf("\\\\\\]", start);
-  if (close === -1) return -1;
-
-  const content = text.slice(start, close).replace(/&amp;/g, " & ");
-  if (!content.trim() || /[\\[\]]/.test(content)) return -1;
-  if (/[\^_{}$=<>+~|`]|&\S|\S&/.test(content)) return -1;
+  if (close === -1 || !isBracketProse(text.slice(start, close))) return -1;
   return close + 4;
 }
 
